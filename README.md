@@ -8,13 +8,33 @@
 
 1. 安装 [Tampermonkey](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo)（篡改猴，Edge 商店同样可用）。
 2. Chrome 138 及以上必须在 `chrome://extensions` 里打开 **开发者模式**，并在 Tampermonkey 的「详情」里打开 **允许用户脚本**，否则脚本不会运行。
-3. 点下面这个链接安装脚本（Tampermonkey 会自动弹出安装页）：
+3. 选一个能打开的地址安装（打开后 Tampermonkey 会弹安装页）：
+
+国内镜像（推荐，无需代理，实测直连可用）：
+
+```
+https://gh-proxy.com/https://raw.githubusercontent.com/zt19900220/qr2link/main/qr2link.user.js
+```
+
+备用镜像：
+
+```
+https://ghfast.top/https://raw.githubusercontent.com/zt19900220/qr2link/main/qr2link.user.js
+```
+
+GitHub 原始地址（需能访问 GitHub）：
 
 ```
 https://raw.githubusercontent.com/zt19900220/qr2link/main/qr2link.user.js
 ```
 
 首次运行时 Tampermonkey 会询问是否允许跨域请求，选**总是允许**——脚本要靠它去重新拉取跨域托管的二维码图片。
+
+## 国内网络说明
+
+- 安装入口优先用上面的 `gh-proxy.com` 镜像，返回 `text/plain`，浏览器里打开就会触发油猴的安装页。
+- 脚本头里的 `@updateURL` / `@downloadURL` 已经指向 `gh-proxy.com` 镜像，所以在不挂代理的情况下油猴也能正常检查和拉取更新。
+- 镜像站属于第三方公益转发，偶尔会抽风或被墙。真遇到镜像失效：换 `ghfast.top` 那条，或者从仓库页面进文件点右上角 **Raw**，或者把脚本头里两条地址手工改回 `raw.githubusercontent.com`。
 
 ## 使用
 
@@ -43,11 +63,11 @@ https://raw.githubusercontent.com/zt19900220/qr2link/main/qr2link.user.js
 
 ## 更新
 
-脚本头里写了：
+脚本头里的更新地址（当前指向国内镜像）：
 
 ```
-// @updateURL    https://raw.githubusercontent.com/zt19900220/qr2link/main/qr2link.user.js
-// @downloadURL  https://raw.githubusercontent.com/zt19900220/qr2link/main/qr2link.user.js
+// @updateURL    https://gh-proxy.com/https://raw.githubusercontent.com/zt19900220/qr2link/main/qr2link.user.js
+// @downloadURL  https://gh-proxy.com/https://raw.githubusercontent.com/zt19900220/qr2link/main/qr2link.user.js
 ```
 
 Tampermonkey 会定期检查这两个地址；也可以在 TM 管理面板点「检查更新」，或重新打开上面的安装链接覆盖安装。
@@ -62,6 +82,7 @@ Tampermonkey 会定期检查这两个地址；也可以在 TM 管理面板点「
 
 ## 版本
 
+- **1.4.1** 更新地址改走国内镜像 `gh-proxy.com`，不挂代理也能自动更新
 - **1.4.0** 移除公众号/微信采集；缓存改为按内容；点击三拍补扫
 - **1.3.0** 弹窗/折叠层显示也能触发补扫；canvas 内容指纹；网盘类置顶分类
 - **1.2.0** 常驻悬浮球；`MutationObserver` 自动补扫

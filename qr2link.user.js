@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         网页二维码转链接（网盘链接直取）
 // @namespace    local.qr2link
-// @version      1.4.0
-// @updateURL    https://raw.githubusercontent.com/zt19900220/qr2link/main/qr2link.user.js
-// @downloadURL  https://raw.githubusercontent.com/zt19900220/qr2link/main/qr2link.user.js
+// @version      1.4.1
+// @updateURL    https://gh-proxy.com/https://raw.githubusercontent.com/zt19900220/qr2link/main/qr2link.user.js
+// @downloadURL  https://gh-proxy.com/https://raw.githubusercontent.com/zt19900220/qr2link/main/qr2link.user.js
 // @homepageURL  https://github.com/zt19900220/qr2link
 // @source       https://github.com/zt19900220/qr2link
 // @description  自动扫描网页上的二维码（图片/画布/背景图），解析出百度网盘等分享链接；只采集网盘链接，公众号/微信二维码自动忽略；弹窗、Tab 切换、展开层里的二维码点击即自动补扫
