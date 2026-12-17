@@ -1,12 +1,12 @@
 // ==UserScript==
 // @name         网页二维码转链接（网盘链接直取）
 // @namespace    local.qr2link
-// @version      1.4.1
+// @version      1.5.0
 // @updateURL    https://gh-proxy.com/https://raw.githubusercontent.com/zt19900220/qr2link/main/qr2link.user.js
 // @downloadURL  https://gh-proxy.com/https://raw.githubusercontent.com/zt19900220/qr2link/main/qr2link.user.js
 // @homepageURL  https://github.com/zt19900220/qr2link
 // @source       https://github.com/zt19900220/qr2link
-// @description  自动扫描网页上的二维码（图片/画布/背景图），解析出百度网盘等分享链接；只采集网盘链接，公众号/微信二维码自动忽略；弹窗、Tab 切换、展开层里的二维码点击即自动补扫
+// @description  自动扫描网页上的二维码（图片/画布/背景图），解析出百度网盘等分享链接；只采集网盘链接，公众号/微信二维码自动忽略；二维码生成器图片直接从地址参数读取链接兜底；弹窗、Tab 切换、展开层里的二维码点击即自动补扫
 // @author       local
 // @match        *://*/*
 // @grant        GM_xmlhttpRequest
@@ -179,9 +179,40 @@
         finally { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }
       }
     }
-    if (urlCache.size > 400) urlCache.clear();
-    urlCache.set(url, out ? out.text : '');
+    // 生成器地址参数兜底
+    if (!out) {
+      const payload = qrPayloadFromUrl(url);
+      if (payload) out = { text: payload, canvas: null };
+    }
+    if (out && out.text) {
+      if (urlCache.size > 400) urlCache.clear();
+      urlCache.set(url, out.text);
+    }
     return out;
+  }
+
+  // 懒加载图片的真实地址：src 可能是占位图，真实链接在 data-* 属性里
+  function realImgSrc(el) {
+    return el.currentSrc || el.src ||
+      el.getAttribute('data-src') || el.getAttribute('data-lazy-src') ||
+      el.getAttribute('data-original') || el.getAttribute('data-url') || '';
+  }
+
+  // 二维码生成器（goqr/qrserver 等）把载荷直接放在图片地址的参数里，像素解码失败时从这里兜底读取
+  function qrPayloadFromUrl(src) {
+    if (!src || /^data:/i.test(src)) return '';
+    try {
+      const u = new URL(src, location.href);
+      const keys = ['data', 'q', 'text', 'url', 'content'];
+      for (let i = 0; i < keys.length; i++) {
+        const v = u.searchParams.get(keys[i]);
+        if (!v) continue;
+        let dec = v;
+        try { dec = decodeURIComponent(v); } catch (e) {}
+        if (/^https?:\/\//i.test(dec) || /^(bdpan|baiduyun|pans?|wechat|weixin):/i.test(dec)) return dec;
+      }
+    } catch (e) {}
+    return '';
   }
 
   async function decodeImageEl(img) {
@@ -191,7 +222,10 @@
       const t = await decodeCanvas(canvas);
       if (t) return { text: t, canvas: canvas };
     } catch (e) {}
-    return decodeByUrl(img.currentSrc || img.src);
+    // 像素解码没出结果：先试生成器地址参数，再走后台取原图
+    const payload = qrPayloadFromUrl(img.currentSrc || img.src || realImgSrc(img));
+    if (payload) return { text: payload, canvas: null };
+    return decodeByUrl(realImgSrc(img));
   }
 
   function thumbOf(canvas, el) {
@@ -266,15 +300,21 @@
 
   async function decodeTarget(t) {
     if (t.el && t.el.tagName === 'IMG') {
-      const src = t.el.currentSrc || t.el.src || '';
+      const src = realImgSrc(t.el);
       if (src && imgCache.has(src)) {
         const c = imgCache.get(src);
         return c ? { text: c, canvas: null, el: t.el } : null;
       }
+      // 图片还没加载出来：本轮跳过，不记失败，等下次扫描重试
+      if (!t.el.complete || (!t.el.naturalWidth && !t.el.naturalHeight)) return null;
       const r = await decodeImageEl(t.el);
       if (src) {
-        if (imgCache.size > 500) imgCache.clear();
-        imgCache.set(src, r ? r.text : '');
+        if (r && r.text) {
+          if (imgCache.size > 500) imgCache.clear();
+          imgCache.set(src, r.text);
+        } else if (t.el.complete) {
+          imgCache.set(src, '');
+        }
       }
       return r ? { text: r.text, canvas: r.canvas, el: t.el } : null;
     }
